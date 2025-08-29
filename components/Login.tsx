@@ -17,6 +17,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import CameraButton from "./CameraButton";
+import CameraModal from "./CameraModal";
 
 const { width, height } = Dimensions.get("window");
 
@@ -27,6 +28,7 @@ const FlashyLoginScreen = () => {
   const [isFocusedEmail, setIsFocusedEmail] = useState(false);
   const [isFocusedPassword, setIsFocusedPassword] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [cameraModalVisible, setCameraModalVisible] = useState(false);
 
   // Animation values
   const fadeAnim = useState(new Animated.Value(0))[0];
@@ -76,6 +78,31 @@ const FlashyLoginScreen = () => {
       duration: 300,
       useNativeDriver: true,
     }).start(() => setModalVisible(false));
+  };
+
+  const openCameraModal = () => {
+    setCameraModalVisible(true);
+    closeModal(); // Close the permission modal when opening camera
+  };
+
+  const closeCameraModal = () => {
+    setCameraModalVisible(false);
+  };
+
+  interface Photo {
+    uri: string;
+    [key: string]: any;
+  }
+
+  interface CameraModalProps {
+    visible: boolean;
+    onClose: () => void;
+    onPhotoTaken: (photo: Photo) => void;
+  }
+
+  const handlePhotoTaken = (photo: Photo): void => {
+    // Handle the photo data here (e.g., send to server, store locally, etc.)
+    console.log("Photo taken:", photo.uri);
   };
 
   const onButtonPressIn = () => {
@@ -214,12 +241,8 @@ const FlashyLoginScreen = () => {
               end={{ x: 1, y: 0 }}
               style={styles.modalButtonGradient}
             >
-              <Text style={styles.modalButtonText}>Facial Recognition</Text>
-              <MaterialCommunityIcons
-                name="face-recognition"
-                size={24}
-                color="#fff"
-              />
+              <Text style={styles.modalButtonText}>LOGIN WITH CAMERA</Text>
+              <Ionicons name="camera" size={24} color="#fff" />
             </LinearGradient>
           </TouchableOpacity>
 
@@ -250,7 +273,7 @@ const FlashyLoginScreen = () => {
         </Animated.View>
       </ScrollView>
 
-      {/* Modal Component */}
+      {/* Permission Modal */}
       <Modal
         animationType="fade"
         transparent={true}
@@ -280,26 +303,44 @@ const FlashyLoginScreen = () => {
                 </TouchableOpacity>
               </View>
 
-              {(() => {
-                const [showCamera, setShowCamera] = React.useState(false);
-                if (showCamera) {
-                  return <CameraButton />;
-                }
-                return (
-                  <TouchableOpacity
-                    style={styles.modalActionButton}
-                    onPress={() => setShowCamera(true)}
-                  >
-                    <Text style={styles.modalActionButtonText}>
-                      Allow Camera Access
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })()}
+              <View style={styles.modalBody}>
+                <Text style={styles.modalText}>
+                  To use camera login, we need access to your camera. This app
+                  will only use your camera for authentication purposes.
+                </Text>
+                <View style={styles.modalFeature}>
+                  <Ionicons name="camera" size={24} color="#00ccff" />
+                  <Text style={styles.modalFeatureText}>
+                    Secure facial recognition
+                  </Text>
+                </View>
+                <View style={styles.modalFeature}>
+                  <Ionicons name="lock-closed" size={24} color="#00ccff" />
+                  <Text style={styles.modalFeatureText}>
+                    Your privacy protected
+                  </Text>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={styles.modalActionButton}
+                onPress={openCameraModal}
+              >
+                <Text style={styles.modalActionButtonText}>
+                  Allow Camera Access
+                </Text>
+              </TouchableOpacity>
             </LinearGradient>
           </Animated.View>
         </View>
       </Modal>
+
+      {/* Camera Modal */}
+      <CameraModal
+        visible={cameraModalVisible}
+        onClose={closeCameraModal}
+        onPhotoTaken={handlePhotoTaken}
+      />
     </KeyboardAvoidingView>
   );
 };
@@ -469,7 +510,6 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     width: width * 0.85,
-    maxHeight: height * 0.7,
     borderRadius: 20,
     overflow: "hidden",
     shadowColor: "#000",
